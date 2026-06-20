@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon_eye, icon_heart, icon_bookmark, icon_search %}
+{% block title %}Search Results — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / <span>Search</span></div>
+    <h1>{% if query %}Results for “{{ query }}”{% else %}Search InsightHub{% endif %}</h1>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    {% if not query %}
+      <div class="empty-state">
+        <div class="empty-state__icon">{{ icon_search() }}</div>
+        <h3>What are you curious about?</h3>
+        <p>Use the search bar above to find articles, authors, or categories.</p>
+      </div>
+    {% elif results %}
+      <p style="color:var(--slate-faint); font-size:14px; font-weight:600; margin-bottom:24px;">{{ results|length }} result{{ 's' if results|length != 1 }} found</p>
+      <div class="grid-3">
+        {% for post in results %}
+        <article class="card post-card">
+          <div class="post-card__image-wrap">
+            <img src="{{ post.featured_image or 'https://picsum.photos/seed/search' ~ post.id ~ '/500/400' }}" alt="{{ post.title }}">
+            {% if post.category %}<span class="post-card__category">{{ post.category.name }}</span>{% endif %}
+            <button class="post-card__bookmark {{ 'is-active' if post.is_bookmarked_by(current_user) }}" data-bookmark-url="{{ url_for('blog.toggle_bookmark', slug=post.slug) }}">{{ icon_bookmark() }}</button>
+          </div>
+          <div class="post-card__body">
+            <h3 class="post-card__title"><a href="{{ url_for('blog.single', slug=post.slug) }}">{{ post.title }}</a></h3>
+            <p class="post-card__excerpt">{{ post.excerpt[:100] }}…</p>
+            <div class="post-card__meta">
+              <div class="post-card__author">
+                {% if post.author.avatar_url %}<img src="{{ post.author.avatar_url }}" class="avatar avatar--sm" alt="">{% endif %}
+                <span>{{ post.author.name }}</span>
+              </div>
+              <div class="post-card__stats">
+                <span>{{ icon_eye() }} {{ post.views_count }}</span>
+                <span>{{ icon_heart() }} {{ post.likes_count }}</span>
+              </div>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state__icon">{{ icon_search() }}</div>
+        <h3>No results for “{{ query }}”</h3>
+        <p>Try a different search term, or browse articles by category instead.</p>
+        <a href="{{ url_for('blog.listing') }}" class="btn btn--primary">Explore Articles</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

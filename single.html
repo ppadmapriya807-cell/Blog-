@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon_heart, icon_bookmark, icon_share, icon_clock, icon_calendar, icon_eye, icon_message, icon_edit, icon_trash, icon_twitter, icon_linkedin, icon_facebook, icon_link %}
+{% block title %}{{ post.title }} — {{ site_name }}{% endblock %}
+{% block meta_description %}{{ post.excerpt }}{% endblock %}
+
+{% block content %}
+<div class="reading-progress"></div>
+
+<article class="article-hero">
+  <div class="container container--narrow">
+    {% if post.category %}
+      <div class="article-hero__category"><span class="badge badge--navy">{{ post.category.name }}</span></div>
+    {% endif %}
+    <h1 class="article-hero__title">{{ post.title }}</h1>
+    {% if post.excerpt %}<p class="article-hero__excerpt">{{ post.excerpt }}</p>{% endif %}
+
+    <div class="article-hero__meta">
+      <a href="{{ url_for('profile.view', username=post.author.username) }}" class="article-hero__author">
+        {% if post.author.avatar_url %}
+          <img src="{{ post.author.avatar_url }}" class="avatar" alt="{{ post.author.name }}">
+        {% else %}
+          <div class="avatar avatar-fallback" style="width:38px;height:38px;">{{ post.author.name[0] }}</div>
+        {% endif %}
+        <div>
+          <div class="article-hero__author-name">{{ post.author.name }}</div>
+          <div class="article-hero__author-meta">
+            {{ icon_calendar() }} {{ post.published_at.strftime('%b %d, %Y') if post.published_at else 'Draft' }}
+            <span>·</span> {{ icon_clock() }} {{ post.reading_time }} min read
+          </div>
+        </div>
+      </a>
+
+      {% if current_user.is_authenticated and current_user.id == post.author_id %}
+        <div class="flex gap-8" style="margin-left:auto;">
+          <a href="{{ url_for('blog.edit', slug=post.slug) }}" class="btn btn--secondary btn--sm">{{ icon_edit() }} Edit</a>
+          <form action="{{ url_for('blog.delete', slug=post.slug) }}" method="post" data-confirm-form="Delete this post permanently? This cannot be undone.">
+            <button type="submit" class="btn btn--danger btn--sm">{{ icon_trash() }} Delete</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if post.featured_image %}
+  <div class="container container--wide">
+    <div class="article-hero__image"><img src="{{ post.featured_image }}" alt="{{ post.title }}"></div>
+  </div>
+  {% endif %}
+</article>
+
+<div class="container">
+  <div class="article-layout">
+
+    <!-- Share rail -->
+    <div class="article-share-rail">
+      <button class="icon-btn like-button {{ 'is-liked' if post.is_liked_by(current_user) }}"
+              data-like-url="{{ url_for('blog.toggle_like', slug=post.slug) }}"
+              style="background:var(--white); border:1.5px solid var(--border); box-shadow:var(--shadow-sm);">
+        <span class="like-button__heart">{{ icon_heart() }}</span>
+      </button>
+      <span class="like-count" data-like-count>{{ post.likes_count }}</span>
+
+      <button class="icon-btn" onclick="document.getElementById('comments').scrollIntoView({behavior:'smooth'})" style="background:var(--white); border:1.5px solid var(--border); box-shadow:var(--shadow-sm);">
+        {{ icon_message() }}
+      </button>
+      <span class="like-count">{{ post.comments_count }}</span>
+
+      <button class="icon-btn post-card__bookmark {{ 'is-active' if post.is_bookmarked_by(current_user) }}"
+              data-bookmark-url="{{ url_for('blog.toggle_bookmark', slug=post.slug) }}"
+              style="position:static; background:var(--white); border:1.5px solid var(--border); box-shadow:var(--shadow-sm);">
+        {{ icon_bookmark() }}
+      </button>
+
+      <div style="height:1px; width:24px; background:var(--border); margin:6px 0;"></div>
+
+      <a class="icon-btn" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url={{ request.url }}&text={{ post.title }}" style="background:var(--white); border:1.5px solid var(--border); box-shadow:var(--shadow-sm);">{{ icon_twitter() }}</a>
+      <a class="icon-btn" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url={{ request.url }}" style="background:var(--white); border:1.5px solid var(--border); box-shadow:var(--shadow-sm);">{{ icon_linkedin() }}</a>
+    </div>
+
+    <!-- Body -->
+    <div>
+      <div class="article-body">
+        {{ post.content | safe }}
+      </div>
+
+      {% if post.tag_list %}
+      <div class="article-tags">
+        {% for tag in post.tags %}
+          <a href="{{ url_for('blog.listing', tag=tag.slug) }}" class="chip">{{ tag.name }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="author-bio-card">
+        {% if post.author.avatar_url %}
+          <img src="{{ post.author.avatar_url }}" class="avatar avatar--lg" alt="{{ post.author.name }}">
+        {% else %}
+          <div class="avatar avatar--lg avatar-fallback">{{ post.author.name[0] }}</div>
+        {% endif %}
+        <div class="author-bio-card__text">
+          <div class="author-bio-card__name">{{ post.author.name }}</div>
+          <p class="author-bio-card__bio">{{ post.author.bio or 'Writer at InsightHub.' }}</p>
+          <a href="{{ url_for('profile.view', username=post.author.username) }}" class="btn btn--secondary btn--sm">View Profile</a>
+        </div>
+      </div>
+
+      <!-- Comments -->
+      <div id="comments" style="margin-top:56px;">
+        <h3 style="font-size:21px; margin-bottom:20px;">{{ post.comments_count }} Comment{{ 's' if post.comments_count != 1 }}</h3>
+
+        {% if current_user.is_authenticated %}
+        <form class="comment-form" action="{{ url_for('comments.add_comment', slug=post.slug) }}" method="post">
+          {% if current_user.avatar_url %}
+            <img src="{{ current_user.avatar_url }}" class="avatar" alt="">
+          {% else %}
+            <div class="avatar avatar-fallback" style="width:38px;height:38px;">{{ current_user.name[0] }}</div>
+          {% endif %}
+          <div style="flex:1;">
+            <textarea name="content" class="input" placeholder="Share your thoughts…" required></textarea>
+            <button type="submit" class="btn btn--primary btn--sm" style="margin-top:10px;">Post Comment</button>
+          </div>
+        </form>
+        {% else %}
+        <div class="card" style="padding:20px; text-align:center; margin-bottom:10px;">
+          <a href="{{ url_for('auth.login', next=request.path) }}" style="font-weight:700; color:var(--navy);">Log in</a> to join the conversation.
+        </div>
+        {% endif %}
+
+        <div class="comment-thread">
+          {% for comment in comments %}
+            {% include 'partials/_comment.html' %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Related posts -->
+      {% if related_posts %}
+      <div style="margin-top:60px;">
+        <h3 style="font-size:21px; margin-bottom:22px;">You Might Also Like</h3>
+        <div class="related-posts-grid">
+          {% for rp in related_posts %}
+          <article class="card post-card">
+            <div class="post-card__image-wrap">
+              <img src="{{ rp.featured_image or 'https://picsum.photos/seed/rel' ~ rp.id ~ '/400/300' }}" alt="{{ rp.title }}">
+            </div>
+            <div class="post-card__body" style="padding:16px;">
+              <h3 class="post-card__title" style="font-size:15.5px;"><a href="{{ url_for('blog.single', slug=rp.slug) }}">{{ rp.title }}</a></h3>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Sidebar (kept simple — room for ads/widgets later) -->
+    <div></div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon_image, icon_link, icon_code, icon_list %}
+{% block title %}{{ 'Edit Post' if post else 'Write a New Post' }} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('dashboard.index') }}">Dashboard</a> / <span>{{ 'Edit Post' if post else 'New Post' }}</span>
+    </div>
+    <h1>{{ 'Edit Post' if post else 'Write a New Post' }}</h1>
+  </div>
+</div>
+
+<section class="section--tight">
+  <div class="container container--narrow">
+
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('blog.edit', slug=post.slug) if post else url_for('blog.create') }}" id="post-form">
+
+      <!-- Title -->
+      <div class="field">
+        <input type="text" name="title" class="input" placeholder="Your post title…"
+               style="font-family:var(--font-display); font-size:28px; font-weight:700; padding:18px 20px; border:none; border-bottom:2px solid var(--border); border-radius:0; background:transparent;"
+               value="{{ post.title if post else (form.title if form else '') }}" required>
+      </div>
+
+      <!-- Featured image -->
+      <div class="field">
+        <label>Featured Image</label>
+        <div class="featured-image-drop" {% if post and post.featured_image %}style="display:none;"{% endif %}>
+          {{ icon_image() }}
+          <div class="featured-image-drop__text">Click or drag an image here</div>
+          <div class="featured-image-drop__hint">PNG, JPG, GIF, or WEBP — up to 5MB</div>
+        </div>
+        <div class="featured-image-preview" {% if not (post and post.featured_image) %}style="display:none;"{% endif %}>
+          <img src="{{ post.featured_image if post and post.featured_image else '' }}" alt="">
+          <button type="button" class="featured-image-preview__remove">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <input type="file" id="featured-image-input" name="featured_image" accept="image/*" style="display:none;">
+      </div>
+
+      <!-- Category -->
+      <div class="grid-2">
+        <div class="field">
+          <label>Category</label>
+          <select name="category_id" class="input">
+            <option value="">Select a category…</option>
+            {% for cat in categories %}
+              <option value="{{ cat.id }}" {{ 'selected' if post and post.category_id == cat.id }}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label>Tags <span style="color:var(--slate-faint); font-weight:500;">(up to 8)</span></label>
+          <input type="text" class="input tags-input-field" placeholder="Type a tag and press Enter…">
+        </div>
+      </div>
+      <div class="tags-input-display flex gap-8" style="flex-wrap:wrap; margin-bottom:20px;"></div>
+      <input type="hidden" id="tags-hidden-input" name="tags" value="{{ post.tag_list|join(', ') if post else '' }}">
+
+      <!-- Rich text editor -->
+      <div class="field">
+        <label>Content</label>
+        <div class="editor-shell">
+          <div class="editor-toolbar">
+            <button type="button" class="editor-toolbar__btn" data-cmd="bold" title="Bold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h8a4 4 0 010 8H6zM6 12h9a4 4 0 010 8H6z"/></svg></button>
+            <button type="button" class="editor-toolbar__btn" data-cmd="italic" title="Italic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 4h-9M14 20H5M15 4L9 20"/></svg></button>
+            <div class="editor-toolbar__sep"></div>
+            <button type="button" class="editor-toolbar__btn" data-cmd="formatBlock" data-value="h2" title="Heading">H2</button>
+            <button type="button" class="editor-toolbar__btn" data-cmd="formatBlock" data-value="h3" title="Subheading">H3</button>
+            <button type="button" class="editor-toolbar__btn" data-cmd="formatBlock" data-value="blockquote" title="Quote">“</button>
+            <div class="editor-toolbar__sep"></div>
+            <button type="button" class="editor-toolbar__btn" data-cmd="insertUnorderedList" title="Bulleted list">{{ icon_list() }}</button>
+            <button type="button" class="editor-toolbar__btn" data-cmd="insertOrderedList" title="Numbered list">1.</button>
+            <button type="button" class="editor-toolbar__btn" data-cmd="insertCodeBlock" title="Code block">{{ icon_code() }}</button>
+            <div class="editor-toolbar__sep"></div>
+            <button type="button" class="editor-toolbar__btn" data-cmd="createLink" title="Insert link">{{ icon_link() }}</button>
+            <button type="button" class="editor-toolbar__btn" data-cmd="insertImagePrompt" title="Insert image">{{ icon_image() }}</button>
+          </div>
+          <div class="editor-canvas" contenteditable="true" data-placeholder="Start writing your story…"></div>
+        </div>
+        <input type="file" id="editor-image-upload" accept="image/*" style="display:none;">
+        <textarea id="content-hidden-input" name="content" style="display:none;">{{ post.content if post else (form.content if form else '') }}</textarea>
+        <p class="field-hint" data-word-count style="margin-top:10px;"></p>
+      </div>
+
+      <!-- Publish controls -->
+      <div class="flex justify-between items-center" style="margin-top:32px; padding-top:24px; border-top:1px solid var(--border);">
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn--ghost">Cancel</a>
+        <div class="flex gap-12">
+          <button type="submit" name="action" value="draft" class="btn btn--secondary">Save as Draft</button>
+          <button type="submit" name="action" value="publish" class="btn btn--primary">
+            {{ 'Update & Publish' if post and post.status == 'published' else 'Publish' }}
+          </button>
+        </div>
+      </div>
+    </form>
+
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/editor.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon_bookmark, icon_clock %}
+{% block title %}Your Bookmarks — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / <span>Bookmarks</span></div>
+    <h1>Your Bookmarks</h1>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    {% if bookmarks %}
+      <div class="grid-3">
+        {% for bm in bookmarks %}
+        <article class="card post-card">
+          <div class="post-card__image-wrap">
+            <img src="{{ bm.post.featured_image or 'https://picsum.photos/seed/bm' ~ bm.post.id ~ '/500/400' }}" alt="{{ bm.post.title }}">
+            {% if bm.post.category %}<span class="post-card__category">{{ bm.post.category.name }}</span>{% endif %}
+            <button class="post-card__bookmark is-active" data-bookmark-url="{{ url_for('blog.toggle_bookmark', slug=bm.post.slug) }}">{{ icon_bookmark() }}</button>
+          </div>
+          <div class="post-card__body">
+            <h3 class="post-card__title"><a href="{{ url_for('blog.single', slug=bm.post.slug) }}">{{ bm.post.title }}</a></h3>
+            <p class="post-card__excerpt">{{ bm.post.excerpt[:100] }}…</p>
+            <div class="post-card__meta">
+              <div class="post-card__author">
+                {% if bm.post.author.avatar_url %}<img src="{{ bm.post.author.avatar_url }}" class="avatar avatar--sm" alt="">{% endif %}
+                <span>{{ bm.post.author.name }}</span>
+              </div>
+              <div class="post-card__stats"><span>{{ icon_clock() }} {{ bm.post.reading_time }} min</span></div>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state__icon">{{ icon_bookmark() }}</div>
+        <h3>No bookmarks yet</h3>
+        <p>Save articles you want to revisit later by tapping the bookmark icon on any post.</p>
+        <a href="{{ url_for('blog.listing') }}" class="btn btn--primary">Explore Articles</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

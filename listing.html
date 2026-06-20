@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon_clock, icon_eye, icon_heart, icon_message, icon_bookmark, icon_inbox %}
+{% block title %}Explore Articles — {{ site_name }}{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('main.home') }}">Home</a> / <span>Explore</span>
+    </div>
+    <h1>Explore Articles</h1>
+    <p class="section-sub" style="margin-top:8px;">
+      {% if category_slug %}
+        Browsing <strong>{{ categories | selectattr('slug', 'equalto', category_slug) | map(attribute='name') | first }}</strong>
+      {% else %}
+        Discover writing across every topic on InsightHub.
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    <div style="display:grid; grid-template-columns: 260px 1fr; gap:40px; align-items:start;">
+
+      <!-- ===== Sidebar filters ===== -->
+      <aside class="card" style="padding:24px; position:sticky; top:96px;">
+        <form method="get" action="{{ url_for('blog.listing') }}">
+          <div class="field">
+            <label>Search</label>
+            <input type="text" name="q" class="input" placeholder="Search titles…" value="{{ query_text }}">
+          </div>
+
+          <div class="field">
+            <label>Sort By</label>
+            <select name="sort" class="input" onchange="this.form.submit()">
+              <option value="latest" {{ 'selected' if sort == 'latest' }}>Latest</option>
+              <option value="popular" {{ 'selected' if sort == 'popular' }}>Most Viewed</option>
+              <option value="commented" {{ 'selected' if sort == 'commented' }}>Most Discussed</option>
+            </select>
+          </div>
+
+          {% if category_slug %}<input type="hidden" name="category" value="{{ category_slug }}">{% endif %}
+          {% if tag_slug %}<input type="hidden" name="tag" value="{{ tag_slug }}">{% endif %}
+          <button type="submit" class="btn btn--secondary btn--block btn--sm">Apply</button>
+        </form>
+
+        <div class="divider"></div>
+
+        <div class="field" style="margin-bottom:0;">
+          <label>Categories</label>
+          <div class="flex-col gap-8">
+            <a href="{{ url_for('blog.listing', sort=sort, q=query_text) }}" class="chip {{ 'is-active' if not category_slug }}" style="justify-content:flex-start;">All Categories</a>
+            {% for cat in categories %}
+              <a href="{{ url_for('blog.listing', category=cat.slug, sort=sort, q=query_text) }}"
+                 class="chip {{ 'is-active' if category_slug == cat.slug }}" style="justify-content:flex-start;">
+                {{ cat.name }} <span style="margin-left:auto; opacity:0.6;">{{ cat.post_count }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if tags %}
+        <div class="divider"></div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Popular Tags</label>
+          <div class="flex gap-8" style="flex-wrap:wrap;">
+            {% for tag in tags %}
+              <a href="{{ url_for('blog.listing', tag=tag.slug, sort=sort) }}" class="chip {{ 'is-active' if tag_slug == tag.slug }}" style="padding:6px 12px; font-size:12.5px;">{{ tag.name }}</a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </aside>
+
+      <!-- ===== Results ===== -->
+      <div>
+        <div class="flex justify-between items-center" style="margin-bottom:24px;">
+          <p style="color:var(--slate-faint); font-size:14px; font-weight:600;">{{ pagination.total }} article{{ 's' if pagination.total != 1 }} found</p>
+        </div>
+
+        {% if posts %}
+        <div class="grid-3">
+          {% for post in posts %}
+          <article class="card post-card">
+            <div class="post-card__image-wrap">
+              <img src="{{ post.featured_image or 'https://picsum.photos/seed/list' ~ post.id ~ '/500/400' }}" alt="{{ post.title }}">
+              {% if post.category %}<span class="post-card__category">{{ post.category.name }}</span>{% endif %}
+              <button class="post-card__bookmark {{ 'is-active' if post.is_bookmarked_by(current_user) }}" data-bookmark-url="{{ url_for('blog.toggle_bookmark', slug=post.slug) }}">{{ icon_bookmark() }}</button>
+            </div>
+            <div class="post-card__body">
+              <h3 class="post-card__title"><a href="{{ url_for('blog.single', slug=post.slug) }}">{{ post.title }}</a></h3>
+              <p class="post-card__excerpt">{{ post.excerpt[:100] }}…</p>
+              <div class="post-card__meta">
+                <div class="post-card__author">
+                  {% if post.author.avatar_url %}<img src="{{ post.author.avatar_url }}" class="avatar avatar--sm" alt="">{% endif %}
+                  <span>{{ post.author.name }}</span>
+                </div>
+                <div class="post-card__stats">
+                  <span>{{ icon_eye() }} {{ post.views_count }}</span>
+                  <span>{{ icon_heart() }} {{ post.likes_count }}</span>
+                </div>
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination">
+          {% if pagination.has_prev %}
+            <a href="{{ url_for('blog.listing', page=pagination.prev_num, sort=sort, category=category_slug, tag=tag_slug, q=query_text) }}">‹</a>
+          {% else %}
+            <span class="disabled">‹</span>
+          {% endif %}
+
+          {% for p in pagination.iter_pages() %}
+            {% if p %}
+              <a href="{{ url_for('blog.listing', page=p, sort=sort, category=category_slug, tag=tag_slug, q=query_text) }}" class="{{ 'active' if p == pagination.page }}">{{ p }}</a>
+            {% else %}
+              <span>…</span>
+            {% endif %}
+          {% endfor %}
+
+          {% if pagination.has_next %}
+            <a href="{{ url_for('blog.listing', page=pagination.next_num, sort=sort, category=category_slug, tag=tag_slug, q=query_text) }}">›</a>
+          {% else %}
+            <span class="disabled">›</span>
+          {% endif %}
+        </div>
+
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-state__icon">{{ icon_inbox() }}</div>
+          <h3>No articles found</h3>
+          <p>Try adjusting your filters or search terms.</p>
+          <a href="{{ url_for('blog.listing') }}" class="btn btn--primary">Clear Filters</a>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon_clock, icon_eye %}
+{% block title %}Reading History — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / <span>Reading History</span></div>
+    <h1>Reading History</h1>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container container--narrow">
+    {% if history %}
+      <div class="card">
+        {% for item in history %}
+        <a href="{{ url_for('blog.single', slug=item.post.slug) }}"
+           class="flex items-center gap-16"
+           style="padding:18px 22px; border-bottom:1px solid var(--border); {{ 'border-bottom:none;' if loop.last }}">
+          <img src="{{ item.post.featured_image or 'https://picsum.photos/seed/hist' ~ item.post.id ~ '/100/100' }}"
+               style="width:64px; height:64px; border-radius:10px; object-fit:cover; flex-shrink:0;" alt="">
+          <div style="flex:1;">
+            <div style="font-weight:700; color:var(--navy-deep); font-size:15px;">{{ item.post.title }}</div>
+            <div style="font-size:13px; color:var(--slate-faint); margin-top:4px;">
+              by {{ item.post.author.name }} · {{ time_ago(item.read_at) }}
+            </div>
+          </div>
+          <span class="badge badge--neutral">{{ icon_clock() }} {{ item.post.reading_time }} min</span>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state__icon">{{ icon_eye() }}</div>
+        <h3>Nothing read yet</h3>
+        <p>Articles you read will show up here so you can easily find them again.</p>
+        <a href="{{ url_for('blog.listing') }}" class="btn btn--primary">Explore Articles</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon_bell, icon_heart, icon_message, icon_users, icon_inbox %}
+{% block title %}Notifications — {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set type_icons = {'comment': icon_message, 'reply': icon_message, 'like': icon_heart, 'follow': icon_users, 'system': icon_bell} %}
+
+<div class="page-header">
+  <div class="container">
+    <div class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / <span>Notifications</span></div>
+    <h1>Notifications</h1>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container container--narrow">
+    {% if notifications %}
+      <div class="card">
+        {% for n in notifications %}
+        <div class="flex items-center gap-16" style="padding:18px 22px; border-bottom:1px solid var(--border); {{ 'border-bottom:none;' if loop.last }} {{ 'background:var(--navy-tint-10);' if not n.is_read }}">
+          <div class="icon-circle" style="flex-shrink:0;">
+            {% if type_icons.get(n.type) %}{{ type_icons[n.type]() }}{% else %}{{ icon_bell() }}{% endif %}
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:14.5px; color:var(--slate);">{{ n.message }}</div>
+            <div style="font-size:12.5px; color:var(--slate-faint); margin-top:4px;">{{ time_ago(n.created_at) }}</div>
+          </div>
+          {% if n.post %}
+            <a href="{{ url_for('blog.single', slug=n.post.slug) }}" class="btn btn--secondary btn--sm">View</a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state__icon">{{ icon_inbox() }}</div>
+        <h3>You're all caught up</h3>
+        <p>New comments, likes, and followers will show up here.</p>
+        <a href="{{ url_for('blog.listing') }}" class="btn btn--primary">Explore Articles</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
